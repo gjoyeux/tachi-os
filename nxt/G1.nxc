@@ -1,0 +1,90 @@
+// 0 locked, 1 forward, 2 inspect, 3 turn right, 4 red, 5 exhausted.
+// color: 0 pending, 1 confirmed red, 2 confirmed other, -1 invalid.
+// ticks: elapsed samples in this state. turned: relative encoder degrees.
+int decide(int state, int ground, int cm, int color, int ticks, int turned, int attempts, int arm) {
+  if (ground != 1 || cm < 1 || cm >= 255 || ticks < 0 || turned < 0) return 0;
+  if (state == 4 || state == 5) return state;
+  if (attempts >= 8 && state != 3) return 5;
+  if (state == 0) {
+    if (arm != 1) return 0;
+    if (cm <= 20) return 2;
+    return 1;
+  }
+  if (state == 1) {
+    if (cm <= 20) return 2;
+    if (ticks >= 60) return 0;
+    return 1;
+  }
+  if (state == 2) {
+    if (cm > 20 || ticks >= 30) return 0;
+    if (color == 1) return 4;
+    if (color == 2) return 3;
+    if (color != 0) return 0;
+    return 2;
+  }
+  if (state == 3) {
+    if (turned >= 120) return 0;
+    if (ticks >= 20 || cm < 10) return 0;
+    return 3;
+  }
+  return 0;
+}
+
+// Bench only. No motor output. Hold both floor switches for ground.
+// S4 is a close-up sample presented by hand at the inspection station.
+task main() {
+  int mode = 0;
+  int ticks = 0;
+  int tries = 0;
+  int cm;
+  int sample;
+  int color;
+  int floorOK;
+  int pressed;
+  int prev = 1;
+  int old;
+  int arm;
+  long origin = 0;
+  long turned;
+  SetSensorTouch(S1);
+  SetSensorTouch(S2);
+  SetSensorLowspeed(S3);
+  SetSensorColorFull(S4);
+  Wait(500);
+  while (true) {
+    cm = SensorUS(S3);
+    floorOK = Sensor(S1) && Sensor(S2);
+    pressed = ButtonPressed(BTNCENTER, false);
+    color = 0;
+    if (mode == 2 && pressed && !prev) {
+      sample = Sensor(S4);
+      color = -1;
+      if (sample >= 1 && sample <= 6) color = 2;
+      if (sample == 5) color = 1;
+    }
+    old = mode;
+    turned = abs(MotorRotationCount(OUT_B) - origin);
+    if (turned > 32000) turned = 32000;
+    arm = 0;
+    if (pressed && !prev) arm = 1;
+    mode = decide(mode, floorOK, cm, color, ticks, turned, tries, arm);
+    if (ButtonPressed(BTNLEFT, false)) mode = 0;
+    if (old != mode) {
+      ticks = 0;
+      if (mode == 3) {
+        origin = MotorRotationCount(OUT_B);
+        tries++;
+      }
+    } else if (ticks < 1000) ticks++;
+    prev = pressed;
+    ClearScreen();
+    TextOut(0,LCD_LINE1,"G1 BENCH ONLY");
+    TextOut(0,LCD_LINE2,"Mode");
+    NumOut(60,LCD_LINE2,mode);
+    TextOut(0,LCD_LINE3,"cm");
+    NumOut(60,LCD_LINE3,cm);
+    TextOut(0,LCD_LINE4,"Floor");
+    NumOut(60,LCD_LINE4,floorOK);
+    Wait(100);
+  }
+}
