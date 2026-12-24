@@ -1,0 +1,74 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tachi · Banc NXT</title>
+<style>
+body{max-width:460px;margin:auto;padding:18px;background:#0b1118;color:#eff6fc;font:16px/1.45 system-ui}a{color:#61e5cf}h1{font-size:25px}section{background:#192430;border-radius:16px;padding:14px}output{color:#ffbf57;font:bold 20px monospace}label{display:block;margin:13px 0}input[type=range]{width:100%;accent-color:#ffbf57}button{background:#263e53;color:white;border:0;border-radius:10px;font-weight:bold;font-size:16px;padding:14px;touch-action:manipulation}button:disabled{opacity:.42}div{display:flex;gap:8px;margin:10px 0}div button{flex:1}#arm{background:#ffbf57;color:black}small{color:#b0c2d6}
+</style>
+<a href="./">← Simulateur G1</a><h1>Banc NXT · 0.1</h1>
+<section><output id="out" aria-live="polite"></output><br><small>Décision simulée · Moteurs déconnectés</small>
+<p id="guide"></p></section>
+<label>S3 · Distance <b id="cm"></b><input type="range" min="1" max="120" value="45" id="range"></label>
+<label><input type="checkbox" checked id="ground"> S1 et S2 en appui</label>
+<label><input type="checkbox" id="loss"> S3 sans écho</label>
+<div><button id="arm">Armer</button><button id="stop">STOP</button></div>
+<div><button id="red">S4 · Rouge</button><button id="other">Autre couleur</button></div>
+<button id="turn">B · Simuler 120° de roue</button> <button id="home">Reset</button>
+<p><small>Les boutons de couleur simulent un échantillon placé contre le capteur. Le banc ne reconnaît ni la forme ni la couleur à distance. Le pivot exige un nouvel armement.</small></p>
+<a href="https://github.com/gjoyeux/tachi-os/tree/main/nxt">Code et câblage NXT</a>
+<script>
+// 0 locked, 1 forward, 2 inspect, 3 turn right, 4 red, 5 exhausted.
+// color: 0 pending, 1 confirmed red, 2 confirmed other, -1 invalid.
+// ticks: elapsed samples in this state. turned: relative encoder degrees.
+function decide(state, ground, cm, color, ticks, turned, attempts, arm) {
+  if (ground != 1 || cm < 1 || cm >= 255 || ticks < 0 || turned < 0) return 0;
+  if (state == 4 || state == 5) return state;
+  if (attempts >= 8 && state != 3) return 5;
+  if (state == 0) {
+    if (arm != 1) return 0;
+    if (cm <= 20) return 2;
+    return 1;
+  }
+  if (state == 1) {
+    if (cm <= 20) return 2;
+    if (ticks >= 60) return 0;
+    return 1;
+  }
+  if (state == 2) {
+    if (cm > 20 || ticks >= 30) return 0;
+    if (color == 1) return 4;
+    if (color == 2) return 3;
+    if (color != 0) return 0;
+    return 2;
+  }
+  if (state == 3) {
+    if (turned >= 120) return 0;
+    if (ticks >= 20 || cm < 10) return 0;
+    return 3;
+  }
+  return 0;
+}
+const el=id=>document.getElementById(id);
+let state=0,ticks=0,tries=0,turned=0;
+function step(arm=0,color=0,tick=false,stop=false){
+ const cm=el('loss').checked?255:Number(el('range').value);
+ const next=stop?0:decide(state,Number(el('ground').checked),cm,color,ticks,turned,tries,arm);
+ if(next!==state){
+   if(next===3)tries++;
+   ticks=turned=0;
+ }else if(tick)ticks++;
+ state=next;
+ el('out').textContent=state+' · '+['ARRÊT','AVANCE','INSPECTION','PIVOT DROIT','ROUGE CONFIRMÉ','FIN DES ESSAIS'][state];
+ el('guide').textContent=['Vérifie les appuis et la distance, puis arme.','Descends à 20 cm ou moins avant la temporisation.','Présente une couleur à proximité sous 3 s.','Simule la rotation de B sous 2 s.','Arrêt. Reset pour recommencer.','Huit pivots. Reset pour recommencer.'][state];
+ el('cm').textContent=cm===255?'Sans écho':cm+' cm';
+ el('arm').disabled=state!==0;
+ el('red').disabled=el('other').disabled=state!==2;
+ el('turn').disabled=state!==3;
+}
+for(const id of ['range','ground','loss'])el(id).oninput=()=>step();
+el('arm').onclick=()=>step(1);
+el('red').onclick=()=>step(0,1);
+el('other').onclick=()=>step(0,2);
+el('turn').onclick=()=>{turned=120;step()};
+el('stop').onclick=()=>step(0,0,false,true);
+el('home').onclick=()=>location.reload();
+document.onvisibilitychange=()=>{if(document.hidden)step(0,0,false,true)};
+step();setInterval(()=>step(0,0,true),100);
+</script></html>
