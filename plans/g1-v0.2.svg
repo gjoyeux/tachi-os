@@ -1,0 +1,55 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 1310" font-family="Arial,sans-serif" fill="#192c40">
+<rect width="640" height="1310" fill="#f2f6fa" rx="22"/>
+<defs>
+<g id="wheel"><circle r="77" fill="#202934"/><circle r="73" fill="none" stroke="#435260" stroke-width="8" stroke-dasharray="6 6"/><circle r="59" stroke="#fff" stroke-width="9" fill="#b9c9d6"/>
+<path transform="rotate(0)" d="M0 0V55" stroke="white" stroke-width="9"/><path transform="rotate(60)" d="M0 0V55" stroke="white" stroke-width="9"/><path transform="rotate(120)" d="M0 0V55" stroke="white" stroke-width="9"/><path transform="rotate(180)" d="M0 0V55" stroke="white" stroke-width="9"/><path transform="rotate(240)" d="M0 0V55" stroke="white" stroke-width="9"/><path transform="rotate(300)" d="M0 0V55" stroke="white" stroke-width="9"/><circle r="10" fill="#f18822"/></g>
+<g id="spring"><path d="M0 0V100" stroke="#556274" stroke-width="8"/><path d="M0 0l-8 4 16 6-8 3l-8 4 16 6-8 3l-8 4 16 6-8 3l-8 4 16 6-8 3" fill="none" stroke="#03a697" stroke-width="5"/><path d="M0 52V100" stroke="#94a7ba" stroke-width="15"/></g>
+<g id="side">
+<rect x="95" y="61" width="260" height="61" fill="#d53b3e"/>
+<path d="M95 72H355M95 111H355" stroke="#202934" stroke-width="20"/>
+<circle cx="107" cy="72" r="5" fill="#657482"/><circle cx="123.8" cy="72" r="5" fill="#657482"/><circle cx="140.6" cy="72" r="5" fill="#657482"/><circle cx="157.4" cy="72" r="5" fill="#657482"/><circle cx="174.2" cy="72" r="5" fill="#657482"/><circle cx="191" cy="72" r="5" fill="#657482"/><circle cx="207.8" cy="72" r="5" fill="#657482"/><circle cx="224.60000000000002" cy="72" r="5" fill="#657482"/><circle cx="241.4" cy="72" r="5" fill="#657482"/><circle cx="258.20000000000005" cy="72" r="5" fill="#657482"/><circle cx="275" cy="72" r="5" fill="#657482"/><circle cx="291.8" cy="72" r="5" fill="#657482"/><circle cx="308.6" cy="72" r="5" fill="#657482"/><circle cx="325.4" cy="72" r="5" fill="#657482"/><circle cx="342.20000000000005" cy="72" r="5" fill="#657482"/><circle cx="107" cy="111" r="5" fill="#657482"/><circle cx="123.8" cy="111" r="5" fill="#657482"/><circle cx="140.6" cy="111" r="5" fill="#657482"/><circle cx="157.4" cy="111" r="5" fill="#657482"/><circle cx="174.2" cy="111" r="5" fill="#657482"/><circle cx="191" cy="111" r="5" fill="#657482"/><circle cx="207.8" cy="111" r="5" fill="#657482"/><circle cx="224.60000000000002" cy="111" r="5" fill="#657482"/><circle cx="241.4" cy="111" r="5" fill="#657482"/><circle cx="258.20000000000005" cy="111" r="5" fill="#657482"/><circle cx="275" cy="111" r="5" fill="#657482"/><circle cx="291.8" cy="111" r="5" fill="#657482"/><circle cx="308.6" cy="111" r="5" fill="#657482"/><circle cx="325.4" cy="111" r="5" fill="#657482"/><circle cx="342.20000000000005" cy="111" r="5" fill="#657482"/>
+<rect x="100" y="51" width="250" height="10" fill="#ffc630"/>
+<rect x="101" y="-35" width="248" height="86" rx="11" fill="#697786"/>
+<rect x="101" y="-35" width="248" height="45" rx="11" fill="#fff" stroke="#afbcc9" stroke-width="2"/>
+<use xlink:href="#spring" transform="translate(160 122) rotate(25) scale(.8 .68)"/>
+<path d="M128 190L228 153L275 172" stroke="#becbd3" stroke-width="49" fill="none" stroke-linejoin="round"/>
+<circle cx="229" cy="158" r="44" stroke="#b1bfcb" stroke-width="4" fill="white"/>
+<circle cx="218" cy="119" r="7"/>
+<use xlink:href="#wheel" x="125" y="190"/>
+</g><g id="caster"><rect x="355" y="91" width="22" height="34" rx="5" fill="#61778b"/>
+<path d="M366 125H426V179L382 229" fill="none" stroke="#708092" stroke-width="14" stroke-linejoin="round"/>
+<use xlink:href="#spring" transform="translate(366 130) rotate(-23) scale(.7 .83)"/>
+<use xlink:href="#wheel" transform="translate(382 230) scale(.48)"/>
+</g></defs>
+<text x="30" y="45" font-weight="bold" font-size="29">TACHI   /   G1 V0.2</text>
+<text x="30" y="79" font-size="21">01   Isométrie · avant à gauche</text>
+<g transform="translate(182 122) scale(.86)">
+<g transform="matrix(.866 .5 0 1 0 0)"><use xlink:href="#wheel" x="125" y="190"/></g>
+
+<g transform="matrix(.866 .5 0 1 0 0)"><use xlink:href="#side"/></g>
+
+<path d="M87 15L-77 110V196L87 101Z" fill="#778799"/>
+<path d="M87 111L-77 206V267L87 172Z" fill="#ce3036"/>
+<path d="M87 101L-77 196V206L87 111Z" fill="#ffbf16"/>
+<g transform="matrix(.866 .5 -.866 .5 0 -35)">
+<rect x="101" width="248" height="190" rx="10" fill="#fff" stroke="#b7c5d0" stroke-width="3"/>
+<rect x="224" y="36" width="97" height="118" rx="6" fill="#53646e"/><rect x="232" y="44" width="81" height="102" fill="#bbcbc4"/>
+<rect x="164" y="79" width="32" height="32" rx="6" fill="#f79322"/><text x="113" y="100" font-size="19">NXT</text></g>
+<g transform="matrix(.866 .5 0 1 -82 47.5)"><use xlink:href="#caster"/></g><g transform="matrix(.866 .5 0 1 -164 95)"><use xlink:href="#side"/></g>
+</g>
+<text x="30" y="610" font-size="21">02   Profil · trois suspensions au total</text>
+<g transform="translate(45 690) scale(1.17)"><use xlink:href="#side"/><use xlink:href="#caster"/></g>
+<path d="M50 1004H580" stroke="#acbdcc" stroke-width="2"/>
+<text x="30" y="1046" font-size="21">03   Dessus · pivot arrière libre sur 360°</text>
+<g transform="translate(90 1175)">
+<rect x="62" y="-77" width="248" height="154" rx="5" fill="#ce363c"/>
+<rect x="68" y="-72" width="236" height="144" rx="10" fill="white" stroke="#9eafbf" stroke-width="3"/>
+<rect x="193" y="-50" width="87" height="100" rx="7" fill="#78928f"/>
+<rect x="130" y="-15" width="30" height="30" rx="4" fill="#ff9225"/>
+<path d="M310 0H401" stroke="#677d90" stroke-width="20"/>
+<circle cx="329" r="12" fill="#069b94"/>
+<rect x="362" y="-12" width="65" height="24" rx="8" fill="#202934"/>
+<circle cx="329" r="101" stroke="#03998b" stroke-dasharray="8 8" fill="none" stroke-width="3"/>
+<rect x="56" y="-110" width="139" height="28" rx="8" fill="#202934"/><rect x="56" y="82" width="139" height="28" rx="8" fill="#202934"/>
+<text x="-63" y="6" font-size="18">◀ AV</text></g>
+</svg>
