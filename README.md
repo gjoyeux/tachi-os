@@ -1,6 +1,6 @@
 # Tachi OS
 
-[**Lancer le simulateur sur GitHub Pages**](https://gjoyeux.github.io/tachi-os/docs/?v=0.3.0) · [Plan de G1 V0.2 en grand](plans/g1-v0.2.svg)
+[**Lancer le simulateur sur GitHub Pages**](https://gjoyeux.github.io/tachi-os/docs/?v=0.3.1) · [Plan de G1 V0.2 en grand](plans/g1-v0.2.svg)
 
 ## [Banc de décision NXT](nxt/README.md)
 
@@ -8,9 +8,11 @@
 
 Le banc reprend les mêmes transitions en JavaScript et en NXC. Compilation vérifiée pour la cible 1.28. Aucun moteur commandé. Les fonctions de cartographie et de reconnaissance à distance de Discover restent expérimentales dans le navigateur.
 
+**[MotorCheck](nxt/README.md) est un programme actif séparé.** Roues levées uniquement, bouton droit maintenu, puissance 15, durée nominale maximale de deux secondes. Aucune validation matérielle.
+
 ## Mission · Retrouver la boule rouge
 
-Sélectionne **v0.3.0** puis **Discover**. Change de pièce avec **Pièce ↻** pour recommencer dans un autre décor. La carte se construit au fil des balayages. Le noir indique les zones inconnues, le bleu le sol observé, l’orange les surfaces détectées et le rouge la cible. G1 s’arrête devant la boule. Une flèche reprend la main et **STOP** désarme le robot virtuel.
+Sélectionne **v0.3.1** puis **Discover**. Change de pièce avec **Pièce ↻** pour recommencer dans un autre décor. La carte se construit au fil des balayages. Le noir indique les zones inconnues, le bleu le sol observé, l’orange les surfaces détectées et le rouge la cible. G1 s’arrête devant la boule. Une flèche reprend la main et **STOP** désarme le robot virtuel.
 
 Le simulateur fournit un balayage virtuel à 360° avec une portée de 150 cm, une identification du rouge et une position sans dérive. La navigation utilise ces mesures pour explorer les passages libres et revenir aux bifurcations. Ces capacités restent à développer et à tester sur le NXT.
 
@@ -37,6 +39,7 @@ Pour chaque évolution mécanique, conserver le plan précédent dans [plans](pl
 
 | Version | Évolution |
 |---|---|
+| 0.3.1 | Surveillance indépendante des encodeurs B et C, simulation de panne et arrêt verrouillé |
 | [0.3.0](https://github.com/gjoyeux/tachi-os/commit/5d80060) | Carte initialement vide, trois pièces, recherche et approche de la boule rouge |
 | [0.2.2](https://github.com/gjoyeux/tachi-os/commit/64943db) | Contournement de quatre obstacles connus |
 | [0.2.1](https://github.com/gjoyeux/tachi-os/commit/b920a8c) | Recul et pivot après arrêt frontal, tour d’une pièce vide |

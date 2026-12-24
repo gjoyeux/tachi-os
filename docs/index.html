@@ -75,29 +75,26 @@ function ray(X,Y,angle){
 }
 // Navigation par télémétrie, couleur et odométrie idéale.
 const guarded=()=>version.value==='0.3.1';
-// 1 = B, 2 = C, 3 = both. Absolute encoder travel in degrees.
-function stalled(elapsed, leftDeg, rightDeg) {
-  if (elapsed < 400) return 0;
-  if (leftDeg < 3 && rightDeg < 3) return 3;
-  if (leftDeg < 3) return 1;
-  if (rightDeg < 3) return 2;
+// Elapsed milliseconds since each encoder last moved at least 3 degrees.
+function stalled(ageB, ageC) {
+  if (ageB >= 400 && ageC >= 400) return 3;
+  if (ageB >= 400) return 1;
+  if (ageC >= 400) return 2;
   return 0;
 }
-
-let disconnected=0,trip=0,elapsed=0,travelB=0,travelC=0;
-function clearWindow(){elapsed=travelB=travelC=0}
+let disconnected=0,trip=0,ageB=0,ageC=0,travelB=0,travelC=0;
+function clearWindow(){ageB=ageC=travelB=travelC=0}
 function monitor(ms,b,c){
  if(!guarded()||!armed||!b||!c){clearWindow();return [b,c]}
  if(disconnected&1)b=0;
  if(disconnected&2)c=0;
- elapsed+=ms;
  travelB+=Math.abs(b)*ms*.005;
  travelC+=Math.abs(c)*ms*.005;
- if(elapsed>=400){
-  trip=stalled(elapsed,Math.floor(travelB),Math.floor(travelC));
-  clearWindow();
-  if(trip){halt('Arrêt B + C · Rétablis puis réarme.');return [0,0]}
- }
+ ageB+=ms;ageC+=ms;
+ if(travelB>=3){travelB=0;ageB=0}
+ if(travelC>=3){travelC=0;ageC=0}
+ trip=stalled(ageB,ageC);
+ if(trip){halt('Arrêt B + C · Rétablis puis réarme.');return [0,0]}
  return [b,c];
 }
 $('#mb').onclick=()=>{disconnected|=1};

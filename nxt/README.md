@@ -1,10 +1,53 @@
+# Tachi G1 · Bancs NXT
+
+**G1.rxe** affiche les décisions sans commander les moteurs. **MotorCheck.rxe fait tourner B et C**. Ce sont deux programmes indépendants. Aucun ne lance Discover. Compilation NBC 1.2.1.r4, cible standard 1.28. Aucun essai sur brique.
+
+## Transfert USB sous Linux ou macOS
+
+Depuis le dossier extrait contenant les RXE. Vérifier le firmware, les piles et la disponibilité de l’USB. Sur Debian/Ubuntu installer `sudo apt install libusb-1.0-0 python3-venv`, sur Mac `brew install libusb`. Utiliser Python 3.10 ou ultérieur.
+
+    python3 -m venv .venv
+    source .venv/bin/activate
+    python -m pip install nxt-python==3.5.1 pyusb
+    nxt-push --help
+
+Brancher une seule brique allumée par câble USB de données, sans programme en marche. **nxt-push remplace tout fichier homonyme**. Sauvegarder les fichiers existants avant le transfert. Envoyer uniquement le programme choisi.
+
+    nxt-push --backend usb G1.rxe
+
+Pour le banc actif uniquement, une fois le châssis calé :
+
+    nxt-push --backend usb MotorCheck.rxe
+
+Le transfert ne lance pas le programme. Sur le NXT, ouvrir Mes fichiers, Fichiers logiciels, choisir le programme et Exécuter. Si Linux refuse l’accès, consulter les [règles udev NXT-Python](https://ni.srht.site/nxt-python/latest/installation.html). Ne pas exécuter le transfert en root. Transfert et macOS non testés ici.
+
+## MotorCheck · essai actif réservé aux roues levées
+
+1. Immobiliser fermement le châssis sur support, roues libres et loin de tout bord. B à gauche, C à droite, A libre. Moteurs NXT avec encodeurs. Aucun capteur S1–S4 nécessaire. Vérifier les câbles à l’arrêt.
+2. Lancer MotorCheck. Garder les doigts hors des roues. Maintenir la flèche droite pour un seul essai à puissance 15 sur 100 pendant deux secondes au maximum nominal. Relâcher pour arrêter. Aucun redémarrage automatique.
+3. Un message CHECK B, C ou B+C indique une rotation insuffisante. Relâcher, vérifier hors tension les connexions et la mécanique avant toute nouvelle exécution. Ne jamais bloquer une roue à la main.
+
+Chaque encodeur dispose de son propre délai depuis sa dernière variation absolue d’au moins 3°. Après 400 ms sans progrès, arrêt des deux moteurs. Échantillonnage nominal 10 ms plus exécution et ordonnancement. Le temps de freinage s’ajoute. Seuils à mesurer, sans garantie temps réel. Vérifier le sens visuellement. Une roue qui patine, une dérive, une transmission cassée après l’encodeur ou une rotation inversée peuvent échapper au contrôle. Un défaut de câble, un frottement ou des piles faibles peuvent donner la même alerte. Aucun dispositif antichute actif.
+
+## Vérification hors ligne
+
+Depuis la racine du dépôt ou de l’archive, avec Node 18+, un compilateur C et NBC :
+
+    node nxt/motors.cjs
+    cc -std=c99 nxt/bench.c -o bench && ./bench
+    nbc -v=128 -O=MotorCheck.rxe nxt/MotorCheck.nxc
+
+Le test C exécute la boucle source avec boutons, temps et encodeurs synthétiques. Il vérifie les pannes B, C et simultanées, le relâchement et l’arrêt temporel sur 5 628 scénarios. Il ne teste ni le bytecode ni les moteurs. Le simulateur v0.3.1 utilise la même règle de délai avec une rotation virtuelle.
+
+---
+
 # Banc de décision G1 · 0.1
 
 [Essayer le banc web](https://gjoyeux.github.io/tachi-os/docs/nxt.html) · [Source pour la brique](G1.nxc)
 
 ## Périmètre vérifié
 
-Le compilateur NBC 1.2.1.r4 produit un fichier RXE de 3 680 octets pour la cible standard 1.28. Aucune exécution physique vérifiée. Le NXT affiche seulement la décision. Les moteurs restent hors commande. Aucun ordinateur ni Raspberry Pi nécessaire à l’exécution une fois le fichier transféré.
+Le compilateur NBC 1.2.1.r4 produit un fichier RXE de 3 680 octets pour la cible standard 1.28. Aucune exécution physique vérifiée. Le NXT affiche seulement la décision. Les moteurs restent hors commande. Pour G1, aucun ordinateur ni Raspberry Pi nécessaire à l’exécution une fois le fichier transféré.
 
 Depuis la racine du dépôt avec NBC et Node 18 ou ultérieur disponibles :
 

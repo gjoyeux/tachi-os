@@ -1,16 +1,15 @@
-// 1 = B, 2 = C, 3 = both. Absolute encoder travel in degrees.
-int stalled(int elapsed, int leftDeg, int rightDeg) {
-  if (elapsed < 400) return 0;
-  if (leftDeg < 3 && rightDeg < 3) return 3;
-  if (leftDeg < 3) return 1;
-  if (rightDeg < 3) return 2;
+// Elapsed milliseconds since each encoder last moved at least 3 degrees.
+int stalled(int ageB, int ageC) {
+  if (ageB >= 400 && ageC >= 400) return 3;
+  if (ageB >= 400) return 1;
+  if (ageC >= 400) return 2;
   return 0;
 }
 // Wheels off the ground only. No automatic retries.
 // Hold RIGHT to run once. Release to stop. Exit to reset a fault.
 task main() {
   long b0,c0,db,dc;
-  unsigned long beginMs,baseMs,now;
+  unsigned long beginMs,lastB,lastC,now;
   int fault = 0;
   Off(OUT_BC);
   TextOut(0,LCD_LINE1,"LIFT WHEELS!");
@@ -20,20 +19,24 @@ task main() {
   b0 = MotorRotationCount(OUT_B);
   c0 = MotorRotationCount(OUT_C);
   beginMs = CurrentTick();
-  baseMs = beginMs;
-  OnFwd(OUT_BC,15);
+  lastB = beginMs;
+  lastC = beginMs;
+  if (ButtonPressed(BTNRIGHT,false)) OnFwd(OUT_BC,15);
   while (ButtonPressed(BTNRIGHT,false)) {
     now = CurrentTick();
     if (now-beginMs >= 2000) break;
-    db = abs(MotorRotationCount(OUT_B)-b0);
-    dc = abs(MotorRotationCount(OUT_C)-c0);
-    fault = stalled(now-baseMs,db,dc);
-    if (fault != 0) break;
-    if (now-baseMs >= 400) {
-      baseMs = now;
-      b0 = MotorRotationCount(OUT_B);
-      c0 = MotorRotationCount(OUT_C);
+    db = MotorRotationCount(OUT_B);
+    dc = MotorRotationCount(OUT_C);
+    if (abs(db-b0) >= 3) {
+      b0 = db;
+      lastB = now;
     }
+    if (abs(dc-c0) >= 3) {
+      c0 = dc;
+      lastC = now;
+    }
+    fault = stalled(now-lastB,now-lastC);
+    if (fault != 0) break;
     Wait(10);
   }
   Off(OUT_BC);
