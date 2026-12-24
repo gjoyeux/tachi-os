@@ -1,0 +1,46 @@
+// 1 = B, 2 = C, 3 = both. Absolute encoder travel in degrees.
+int stalled(int elapsed, int leftDeg, int rightDeg) {
+  if (elapsed < 400) return 0;
+  if (leftDeg < 3 && rightDeg < 3) return 3;
+  if (leftDeg < 3) return 1;
+  if (rightDeg < 3) return 2;
+  return 0;
+}
+// Wheels off the ground only. No automatic retries.
+// Hold RIGHT to run once. Release to stop. Exit to reset a fault.
+task main() {
+  long b0,c0,db,dc;
+  unsigned long beginMs,baseMs,now;
+  int fault = 0;
+  Off(OUT_BC);
+  TextOut(0,LCD_LINE1,"LIFT WHEELS!");
+  TextOut(0,LCD_LINE3,"Hold RIGHT 2 s");
+  while (ButtonPressed(BTNRIGHT,false)) Wait(10);
+  while (!ButtonPressed(BTNRIGHT,false)) Wait(10);
+  b0 = MotorRotationCount(OUT_B);
+  c0 = MotorRotationCount(OUT_C);
+  beginMs = CurrentTick();
+  baseMs = beginMs;
+  OnFwd(OUT_BC,15);
+  while (ButtonPressed(BTNRIGHT,false)) {
+    now = CurrentTick();
+    if (now-beginMs >= 2000) break;
+    db = abs(MotorRotationCount(OUT_B)-b0);
+    dc = abs(MotorRotationCount(OUT_C)-c0);
+    fault = stalled(now-baseMs,db,dc);
+    if (fault != 0) break;
+    if (now-baseMs >= 400) {
+      baseMs = now;
+      b0 = MotorRotationCount(OUT_B);
+      c0 = MotorRotationCount(OUT_C);
+    }
+    Wait(10);
+  }
+  Off(OUT_BC);
+  ClearScreen();
+  TextOut(0,LCD_LINE1,"STOP B+C");
+  if (fault == 1) TextOut(0,LCD_LINE3,"CHECK B");
+  if (fault == 2) TextOut(0,LCD_LINE3,"CHECK C");
+  if (fault == 3) TextOut(0,LCD_LINE3,"CHECK B+C");
+  Wait(5000);
+}
