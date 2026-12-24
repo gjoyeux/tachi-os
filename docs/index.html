@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tachi OS • G1</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:480px;padding: max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));background:#0b1118;color:#eff6fc;font:15px system-ui;user-select:none;-webkit-user-select:none}
+header,section,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:850;font-size:23px;letter-spacing:-1px;margin-bottom:12px}
+em{color:#ffb640;font-style:normal}small,b,output{font: bold 12px ui-monospace,monospace;letter-spacing:.5px}
+canvas{display:block;width:100%;border-radius:18px;border:1px solid #324254}
+section{margin:10px 0}article,button{background:#192430;border:1px solid #304050;border-radius:13px;color:inherit;flex:1;padding:10px}
+article{color:#a1b6ca;font-size:12px}b{float:right;color:#5ee7bd}output{color:white;display:block;margin-top:6px}
+button{min-height:46px;font:bold 14px system-ui;touch-action:manipulation;cursor:pointer;-webkit-touch-callout:none}
+button:active,button.on{background:#ffbb50;color:#101821}#arm{background:#ffb640;color:#171c22;flex:1.6}#stop{background:#47232c;color:#ff9999}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+#pad button{font-size:24px;padding:4px;touch-action:none}#pad #stop{font-size:16px}
+p{text-align:center;font-size:13px;margin:10px 0;color:#bdcddd;min-height:18px}footer{color:#90a4b9;font-size:12px}input{width:53%;accent-color:#ffb640}
+@media(max-height:740px){canvas{width:min(100%,40svh);margin:auto}section{margin:6px 0}article{padding:7px}}
+</style>
+<header><span>Tachi <em>OS</em></span><small>G1 / SIMULATEUR</small></header>
+<canvas width="720" height="528" aria-label="Piste vue du dessus, vide en haut"></canvas>
+<section><article>Gauche <b id="l"></b><output id="B"></output></article><article>Droite <b id="r"></b><output id="C"></output></article></section>
+<section><button id="arm">Armer</button><button id="home">↺ Départ</button></section>
+<p role="status" id="msg"></p>
+<div id="pad"><span></span><button aria-label="Avancer">↑</button><span></span><button aria-label="Pivoter à gauche">←</button><button id="stop">STOP</button><button aria-label="Pivoter à droite">→</button><span></span><button aria-label="Reculer">↓</button></div>
+<footer>Vitesse <input aria-label="Vitesse" type="range" min="10" max="100" value="50"><small id="speed">50 %</small></footer>
+<section><button id="demo">Test du vide</button><button id="fault">Panne gauche</button></section>
+<p>Simulation locale · Aucun moteur réel connecté</p>
+<script>
+const $=s=>document.querySelector(s),ctx=$('canvas').getContext('2d'),keys=[...document.querySelectorAll('#pad button')];
+ctx.scale(2,2);
+let x,y,a,armed,fault,drive,auto,why,last=0,trail,swivel;
+function halt(reason){armed=false;auto=false;drive=null;why=reason}
+function reset(){x=180;y=185;a=0;swivel=0;fault=false;trail=[];halt('Arme G1 puis maintiens une flèche.')}
+reset();
+function sense(d){return fault&&d<0?'PERTE':y-34*Math.cos(a)+d*Math.sin(a)<=48?'VIDE':'SOL'}
+function check(){
+ if(sense(-13)!=='SOL'||sense(13)!=='SOL')halt(fault?'Capteur perdu · Rétablis puis réarme.':'Vide détecté · Appuie sur Départ.')
+}
+$('#arm').onclick=()=>{if(armed)halt('Désarmé');else{armed=true;check()}};
+$('#home').onclick=reset;
+$('#demo').onclick=()=>{reset();armed=auto=true;drive=0};
+$('#fault').onclick=()=>{fault=!fault;halt('Sol retrouvé · Réarme G1.');check()};
+$('#stop').onclick=()=>halt('Arrêt verrouillé · Réarme G1.');
+keys.forEach((k,i)=>{
+ if(i===2)return;
+ k.onpointerdown=e=>{if(!armed||!e.isPrimary)return;k.setPointerCapture(e.pointerId);auto=false;drive=i};
+ k.onlostpointercapture=k.onpointerup=k.onpointercancel=()=>{if(!auto&&drive===i)drive=null}
+});
+window.onblur=()=>halt('Pause · Réarme G1.');
+document.onvisibilitychange=()=>{if(document.hidden)window.onblur()};
+function box(u,v,w,h,c,r=0){ctx.fillStyle=c;ctx.beginPath();ctx.roundRect(u,v,w,h,r);ctx.fill()}
+function draw(){
+ box(0,0,360,264,'#152230');
+ for(let i=12;i<360;i+=16)for(let j=56;j<264;j+=16)box(i,j,1.5,1.5,'#43566a');
+ box(0,0,360,48,'#391e2c');for(let i=-20;i<360;i+=16){ctx.fillStyle='#552737';ctx.beginPath();ctx.moveTo(i,48);ctx.lineTo(i+30,0);ctx.lineTo(i+37,0);ctx.lineTo(i+7,48);ctx.fill()}
+ box(0,46,360,2,'#ff746f');ctx.font='bold 12px monospace';ctx.fillStyle='#ffb3af';ctx.fillText('▼  VIDE',16,28);
+ ctx.fillStyle=armed?'#59f7bd':'#ffce87';ctx.fillText(armed?'● ARMÉ':'■ ARRÊT',280,28);
+ for(let [u,v] of trail)box(u,v,3,3,'#58d8bd',1);
+ ctx.save();ctx.translate(x,y);ctx.rotate(a);
+ ctx.save();ctx.translate(0,25);ctx.rotate(swivel);box(-3,-2,6,14,'#939fab');box(-5,5,10,14,'#04080d',3);ctx.restore();
+ box(-18,-24,36,49,'#ce373a',4);
+ for(let d of [-1,1]){
+ box(d*21-7,-15,14,30,'#060a10',4);
+ for(let j=-12;j<15;j+=5)box(d*21-6,j,12,2,'#394958');
+ box(d*13-3,-35,6,12,sense(d*13)==='SOL'?'#55f9bb':'#ff5044',3)
+ }
+ box(-16,-22,32,43,'#e3e7e4',5);box(-11,-9,22,14,'#637982',2);box(-4,9,8,7,'#f89426',2);
+ ctx.fillStyle='#192837';ctx.fillText('▲',-4,-11);ctx.restore()
+}
+function frame(t){
+ let dt=Math.min(.04,(t-last)/1000);last=t;check();
+ let power=+ $('input').value, pair=[[1,1],[-1,1],[0,0],[1,-1],[-1,-1]][drive]||[0,0];
+ let [b,c]=pair.map(q=>q*power);
+ if(armed&&drive!==null){
+ let v=(b+c)*.8,omega=(b-c)/44;
+ a+=omega*dt;x+=v*Math.sin(a)*dt;y-=v*Math.cos(a)*dt;
+ let target=Math.atan2(25*omega,v);
+ swivel+=Math.sin(target-swivel)*dt*8;
+ if(v<0&&Math.abs(swivel)<.01)swivel=.05;
+ if(!trail.length||Math.hypot(x-trail.at(-1)[0],y-trail.at(-1)[1])>5){trail.push([x,y]);if(trail.length>180)trail.shift()}
+ if(x<44||x>316||y<44||y>220){x=Math.max(44,Math.min(x,316));y=Math.max(44,Math.min(y,220));halt('Limite de piste · Appuie sur Départ.')}
+ check()
+ }
+ function label(id,s){let el=$(id);if(el.textContent!==s)el.textContent=s}
+ label('#B','B   '+(armed?b:0)+' %');label('#C','C   '+(armed?c:0)+' %');
+ for(let [id,d] of [['#l',-13],['#r',13]]){label(id,sense(d));$(id).style.color=sense(d)==='SOL'?'#5ee7bd':'#ff867b'}
+ label('#speed',power+' %');label('#fault',fault?'Rétablir':'Panne gauche');
+ label('#arm',armed?'Désarmer':'Armer');label('#msg',armed?(auto?'Test M05 · Approche du bord…':'Maintiens une flèche pour rouler ou pivoter.'):why);
+ keys.forEach((k,i)=>k.classList.toggle('on',drive===i));draw();requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
