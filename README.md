@@ -2,6 +2,12 @@
 
 [**Lancer le simulateur sur GitHub Pages**](https://gjoyeux.github.io/tachi-os/docs/?v=0.3.0) · [Plan de G1 V0.2 en grand](plans/g1-v0.2.svg)
 
+## [Banc de décision NXT](nxt/README.md)
+
+[Tester sur iPhone](https://gjoyeux.github.io/tachi-os/docs/nxt.html) · [Programme NXC](nxt/G1.nxc)
+
+Le banc reprend les mêmes transitions en JavaScript et en NXC. Compilation vérifiée pour la cible 1.28. Aucun moteur commandé. Les fonctions de cartographie et de reconnaissance à distance de Discover restent expérimentales dans le navigateur.
+
 ## Mission · Retrouver la boule rouge
 
 Sélectionne **v0.3.0** puis **Discover**. Change de pièce avec **Pièce ↻** pour recommencer dans un autre décor. La carte se construit au fil des balayages. Le noir indique les zones inconnues, le bleu le sol observé, l’orange les surfaces détectées et le rouge la cible. G1 s’arrête devant la boule. Une flèche reprend la main et **STOP** désarme le robot virtuel.
