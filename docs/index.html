@@ -21,7 +21,7 @@ details{line-height:1.55;font-size:14px;color:#cad5df}
 #rangeBox article{background:none;border:none;padding:0 6px}
 #limit{width:45%}#meters{font-size:15px}
 </style>
-<header><span>Tachi <em>OS</em></span><select id="version" aria-label="Version du simulateur"><option value="0.2.0">v0.2.0 · Distance</option><option value="0.1.0">v0.1.0 · Antichute</option></select></header>
+<header><span>Tachi <em>OS</em></span><select id="version" aria-label="Version du simulateur"><option value="0.2.1">v0.2.1 · Manœuvre</option><option value="0.2.0">v0.2.0 · Distance</option><option value="0.1.0">v0.1.0 · Antichute</option></select></header>
 <canvas width="720" height="528" aria-label="Piste vue du dessus, vide en haut"></canvas>
 <section id="rangeBox"><article>Distance avant<output id="meters"></output></article><button id="test">Test obstacle</button></section>
 <footer id="limits">Seuil d’arrêt <input id="limit" type="range" min="5" max="35" step="5" value="15" aria-label="Seuil en centimètres"><small id="cm">15 cm</small></footer>
@@ -32,6 +32,7 @@ details{line-height:1.55;font-size:14px;color:#cad5df}
 <footer>Vitesse <input id="velocity" aria-label="Vitesse" type="range" min="10" max="100" value="50"><small id="speed">50 %</small></footer>
 <section><button id="demo">Test du vide</button><button id="fault">Panne gauche</button></section>
 <details><summary>Historique du simulateur G1</summary>
+<strong>v0.2.1 · Manœuvre</strong> — Au seuil, seule la marche avant est bloquée. Recule ou pivote puis appuie à nouveau sur ↑. STOP, panne et vide gardent leur verrouillage.<br>
 <strong>v0.2.0 · Distance</strong> — Le faisceau bleu mesure la distance à la borne orange dans le couloir devant G1. À partir du seuil, les deux moteurs s’arrêtent. Départ replace G1, puis Armer autorise le mouvement. Test du vide retire la borne.<br>
 <strong>v0.1.0 · Antichute</strong> — Pilotage, détection du vide et panne du capteur gauche. Sélectionne cette version pour retrouver la piste libre.<br>
 Changer de version réinitialise la piste. Les cm sont simulés, sans étalonnage sur le robot.</details>
@@ -43,7 +44,9 @@ let x,y,a,armed,fault,drive,auto,why,last=0,trail,swivel;
 function halt(reason){armed=false;auto=false;drive=null;why=reason}
 const version=$('#version'),limit=$('#limit');
 let obstacle=false;
-const modern=()=>version.value==='0.2.0';
+const modern=()=>version.value!=='0.1.0';
+const maneuver=()=>version.value==='0.2.1';
+const blocked=()=>distance()<=Number(limit.value)+1e-8;
 function distance(){
  if(!obstacle)return Infinity;
  // Projection de la borne sur la direction de marche, 2 unités par cm.
@@ -62,8 +65,12 @@ version.onchange();
 $('#test').onclick=()=>{reset();armed=auto=true;drive=0};
 function sense(d){return fault&&d<0?'PERTE':y-34*Math.cos(a)+d*Math.sin(a)<=48?'VIDE':'SOL'}
 function check(){
- if(distance()<=+limit.value+1e-8)halt('Obstacle · Arrêt verrouillé. Appuie sur Départ.');
- else if(sense(-13)!=='SOL'||sense(13)!=='SOL')halt(fault?'Capteur perdu · Rétablis puis réarme.':'Vide détecté · Appuie sur Départ.')
+ if(sense(-13)!=='SOL'||sense(13)!=='SOL'){
+   halt(fault?'Capteur perdu · Rétablis puis réarme.':'Vide détecté · Appuie sur Départ.');
+ }else if(blocked()){
+   if(!maneuver()) halt('Obstacle · Arrêt verrouillé. Appuie sur Départ.');
+   else if(drive===0){drive=null;auto=false}
+ }
 }
 $('#arm').onclick=()=>{if(armed)halt('Désarmé');else{armed=true;check()}};
 $('#home').onclick=reset;
@@ -112,12 +119,17 @@ function frame(t){
  if(armed&&drive!==null){
  let v=(b+c)*.8,omega=(b-c)/44;
  if(v>0&&Number.isFinite(distance()))dt=Math.min(dt,Math.max(0,2*(distance()-limit.value)/v));
- a+=omega*dt;x+=v*Math.sin(a)*dt;y-=v*Math.cos(a)*dt;
+ a+=omega*dt;
+ const nx=x+v*Math.sin(a)*dt,ny=y-v*Math.cos(a)*dt;
+ // Empêcher de traverser la borne en marche arrière, sans bloquer le pivot.
+ const gap=Math.hypot(x-180,y-85),nextGap=Math.hypot(nx-180,ny-85);
+ if(maneuver()&&obstacle&&v<0&&nextGap<55&&nextGap<gap)drive=null;
+ else{x=nx;y=ny}
  let target=Math.atan2(25*omega,v);
  swivel+=Math.sin(target-swivel)*dt*8;
  if(v<0&&Math.abs(swivel)<.01)swivel=.05;
  if(!trail.length||Math.hypot(x-trail.at(-1)[0],y-trail.at(-1)[1])>5){trail.push([x,y]);if(trail.length>180)trail.shift()}
- if(x<44||x>316||y<44||y>220){x=Math.max(44,Math.min(x,316));y=Math.max(44,Math.min(y,220));halt('Limite de piste · Appuie sur Départ.')}
+ if(x<44||x>316||y<44||y>220){x=Math.max(44,Math.min(x,316));y=Math.max(44,Math.min(y,220));if(maneuver()){drive=null;auto=false}else halt('Limite de piste · Appuie sur Départ.')}
  check()
  }
  function label(id,s){let el=$(id);if(el.textContent!==s)el.textContent=s}
@@ -125,10 +137,14 @@ function frame(t){
  label('#meters',Number.isFinite(d)?d.toFixed(1).replace('.',',')+' cm':'Libre');
  $('#meters').style.color=d<=+limit.value?'#ff867b':'#50d7e5';
  label('#cm',limit.value+' cm');
+ if(drive===null)b=c=0;
+ const stopForward=maneuver()&&blocked();
+ keys[0].disabled=stopForward;
+ keys[0].style.opacity=stopForward?'0.35':'1';
  label('#B','B   '+(armed?b:0)+' %');label('#C','C   '+(armed?c:0)+' %');
  for(let [id,d] of [['#l',-13],['#r',13]]){label(id,sense(d));$(id).style.color=sense(d)==='SOL'?'#5ee7bd':'#ff867b'}
  label('#speed',power+' %');label('#fault',fault?'Rétablir':'Panne gauche');
- label('#arm',armed?'Désarmer':'Armer');label('#msg',armed?(auto?(obstacle?'Approche de la borne…':'Test M05 · Approche du bord…'):'Maintiens une flèche pour rouler ou pivoter.'):why);
+ label('#arm',armed?'Désarmer':'Armer');label('#msg',armed&&stopForward?'Avant bloqué · Recule ou pivote avec ← →.':armed?(auto?(obstacle?'Approche de la borne…':'Test M05 · Approche du bord…'):'Maintiens une flèche pour rouler ou pivoter.'):why);
  keys.forEach((k,i)=>k.classList.toggle('on',drive===i));draw();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
