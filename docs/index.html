@@ -21,7 +21,7 @@ details{line-height:1.55;font-size:14px;color:#cad5df}
 #rangeBox article{background:none;border:none;padding:0 6px}
 #limit{width:45%}#meters{font-size:15px}
 </style>
-<header><span>Tachi <em>OS</em></span><select id="version" aria-label="Version du simulateur"><option value="0.2.1">v0.2.1 · Discover</option><option value="0.2.0">v0.2.0 · Distance</option><option value="0.1.0">v0.1.0 · Antichute</option></select></header>
+<header><span>Tachi <em>OS</em></span><select id="version" aria-label="Version du simulateur"><option value="0.2.2">v0.2.2 · Évitement</option><option value="0.2.1">v0.2.1 · Discover</option><option value="0.2.0">v0.2.0 · Distance</option><option value="0.1.0">v0.1.0 · Antichute</option></select></header>
 <canvas width="720" height="528" aria-label="Piste vue du dessus, vide en haut"></canvas>
 <section id="rangeBox"><article>Distance avant<output id="meters"></output></article><button id="discover">Discover</button><button id="test">Test obstacle</button></section>
 <footer id="limits">Seuil d’arrêt <input id="limit" type="range" min="5" max="35" step="5" value="15" aria-label="Seuil en centimètres"><small id="cm">15 cm</small></footer>
@@ -32,7 +32,7 @@ details{line-height:1.55;font-size:14px;color:#cad5df}
 <footer>Vitesse <input id="velocity" aria-label="Vitesse" type="range" min="10" max="100" value="50"><small id="speed">50 %</small></footer>
 <section><button id="demo">Test du vide</button><button id="fault">Panne gauche</button></section>
 <details><summary>Historique du simulateur G1</summary>
-<strong>v0.2.1 · Manœuvre</strong> — Discover suit les quatre murs d’une pièce rectangulaire vide. Départ revient à la piste. Au seuil, seule la marche avant est bloquée. Recule ou pivote puis appuie à nouveau sur ↑. STOP, panne et vide gardent leur verrouillage.<br>
+<strong>v0.2.2 · Évitement</strong> — Discover calcule les détours à partir de la position connue des quatre bornes. La ligne pointillée indique le trajet prévu.<br><strong>v0.2.1 · Manœuvre</strong> — Discover suit les quatre murs d’une pièce rectangulaire vide. Départ revient à la piste. Au seuil, seule la marche avant est bloquée. Recule ou pivote puis appuie à nouveau sur ↑. STOP, panne et vide gardent leur verrouillage.<br>
 <strong>v0.2.0 · Distance</strong> — Le faisceau bleu mesure la distance à la borne orange dans le couloir devant G1. À partir du seuil, les deux moteurs s’arrêtent. Départ replace G1, puis Armer autorise le mouvement. Test du vide retire la borne.<br>
 <strong>v0.1.0 · Antichute</strong> — Pilotage, détection du vide et panne du capteur gauche. Sélectionne cette version pour retrouver la piste libre.<br>
 Changer de version réinitialise la piste. Les cm sont simulés, sans étalonnage sur le robot.</details>
@@ -46,12 +46,51 @@ function halt(reason){scan=false;armed=false;auto=false;drive=null;why=reason}
 const version=$('#version'),limit=$('#limit');
 let obstacle=false;
 const modern=()=>version.value!=='0.1.0';
-const maneuver=()=>version.value==='0.2.1';
+const avoid=()=>version.value==='0.2.2';
+const maneuver=()=>avoid()||version.value==='0.2.1';
+const blocks=[[84,330],[450,82],[818,330],[450,574]];
+let route=[],index=0;
+function plan(){
+ const m=50+2*Math.max(12,+limit.value);
+ x=m;y=660-m;
+ const corners=[[x,y],[m,m],[900-m,m],[900-m,660-m],[x,y]];
+ route=[];index=0;
+ for(let i=0;i<4;i++){
+  const [X,Y]=corners[i],[U,V]=corners[i+1],len=Math.hypot(U-X,V-Y);
+  const u=(U-X)/len,v=(V-Y)/len;
+  const point=(d,h)=>route.push([X+u*d-v*h,Y+v*d+u*h,i]);
+  for(const [bx,by] of blocks){
+   const along=(bx-X)*u+(by-Y)*v,side=(by-Y)*u-(bx-X)*v;
+   const safe=m+30;
+   if(along<=0||along>=len||Math.abs(side)>safe)continue;
+   point(along-safe,0);point(along-safe,side+safe);
+   point(along+safe,side+safe);point(along+safe,0);
+  }
+  point(len,0)
+ }
+}
+function follow(power,dt){
+ const [X,Y,i]=route[index];turns=i;
+ const delta=Math.atan2(X-x,y-Y)-a;
+ const angle=Math.atan2(Math.sin(delta),Math.cos(delta));
+ if(Math.abs(angle)>.0001){
+  drive=angle>0?3:1;
+  return Math.min(power,64,Math.abs(angle)*22/Math.max(dt,.00001));
+ }
+ a+=angle;drive=0;
+ const left=Math.hypot(X-x,Y-y);
+ return Math.min(power,25+left*2,left/(1.6*Math.max(dt,.00001)))
+}
 const blocked=()=>distance()<=Number(limit.value)+1e-8;
 function distance(){
  if(room){
   const u=Math.sin(a),v=-Math.cos(a);
-  const ahead=Math.min((u>0?354-x:x-6)/(Math.abs(u)||1e-12),(v>0?258-y:y-6)/(Math.abs(v)||1e-12));
+  if(avoid()){
+ let range=Math.min((u>0?894-x:x-6)/(Math.abs(u)||1e-12),(v>0?654-y:y-6)/(Math.abs(v)||1e-12));
+ for(const [X,Y] of blocks){const f=(X-x)*u+(Y-y)*v,h=Math.max(0,Math.abs((Y-y)*u-(X-x)*v)-28);if(f>0&&h<=26)range=Math.min(range,f-Math.sqrt(676-h*h))}
+ return Math.max(0,(range-34)/2)
+ }
+ const ahead=Math.min((u>0?354-x:x-6)/(Math.abs(u)||1e-12),(v>0?258-y:y-6)/(Math.abs(v)||1e-12));
   return Math.max(0,(ahead-34)/2);
  }
  if(!obstacle)return Infinity;
@@ -67,7 +106,7 @@ $('#discover').onclick=()=>{
  if(scan){halt('Discover interrompu · Réarme pour piloter.');return}
  reset();room=scan=armed=true;obstacle=false;turns=0;target=null;
  const inset=34+2*Math.max(12,+limit.value);
- x=6+inset;y=258-inset;
+ x=6+inset;y=258-inset;if(avoid())plan();
 };
 version.onchange=()=>{
  $('#discover').hidden=!maneuver();
@@ -102,6 +141,13 @@ function draw(){
  box(0,0,360,264,'#152230');
  for(let i=12;i<360;i+=16)for(let j=56;j<264;j+=16)box(i,j,1.5,1.5,'#43566a');
  if(room){
+ if(avoid()){
+ ctx.save();ctx.scale(.4,.4);
+ ctx.strokeStyle='#647f92';ctx.lineWidth=3;ctx.setLineDash([9,10]);ctx.beginPath();
+ for(const [X,Y] of route.slice(index))ctx.lineTo(X,Y);
+ ctx.stroke();ctx.restore();
+ for(const [X,Y] of blocks){box(X*.4-11,Y*.4-11,22,22,'#ffb640',11);box(X*.4-6,Y*.4-6,12,12,'#ac5524',6)}
+ }
  ctx.strokeStyle='#7192ab';ctx.lineWidth=6;ctx.strokeRect(3,3,354,258);
  ctx.font='bold 12px monospace';ctx.fillStyle='#9bbaca';ctx.fillText('DISCOVER',150,130);
  ctx.fillText(turns+' / 4',160,147);
@@ -110,6 +156,7 @@ function draw(){
  box(0,46,360,2,'#ff746f');ctx.font='bold 12px monospace';ctx.fillStyle='#ffb3af';ctx.fillText('▼  VIDE',16,28);
  ctx.fillStyle=armed?'#59f7bd':'#ffce87';ctx.fillText(armed?'● ARMÉ':'■ ARRÊT',280,28);
  }
+ ctx.save();if(room&&avoid())ctx.scale(.4,.4);
  for(let [u,v] of trail)box(u,v,3,3,'#58d8bd',1);
  if(obstacle||room){
  const d=distance();
@@ -135,7 +182,7 @@ function frame(t){
  let dt=Math.min(.04,(t-last)/1000);last=t;check();
  let power=+ $('#velocity').value;
  const cruise=power, clearance=Math.max(12,+limit.value);
- if(scan){
+ if(scan&&avoid()){dt*=2;power=follow(power,dt)}else if(scan){
   const free=distance()-clearance;
   if(target===null&&free<=0.001)target=(turns+1)*Math.PI/2;
   if(target!==null){
@@ -160,12 +207,16 @@ function frame(t){
  // Empêcher de traverser la borne en marche arrière, sans bloquer le pivot.
  const gap=Math.hypot(x-180,y-85),nextGap=Math.hypot(nx-180,ny-85);
  if(maneuver()&&obstacle&&v<0&&nextGap<55&&nextGap<gap)drive=null;
+ else if(room&&avoid()&&blocks.some(([X,Y])=>Math.hypot(nx-X,ny-Y)<72))drive=null;
  else{x=nx;y=ny}
+ if(scan&&avoid()&&Math.hypot(x-route[index][0],y-route[index][1])<.001){
+  if(++index===route.length){turns=4;halt('Tour terminé · 4 bornes contournées.')}
+ }
  let wheelTarget=Math.atan2(25*omega,v);
  swivel+=Math.sin(wheelTarget-swivel)*dt*8;
  if(v<0&&Math.abs(swivel)<.01)swivel=.05;
- if(!trail.length||Math.hypot(x-trail.at(-1)[0],y-trail.at(-1)[1])>5){trail.push([x,y]);if(trail.length>300)trail.shift()}
- if(room){x=Math.max(52,Math.min(x,308));y=Math.max(52,Math.min(y,212))}else if(x<44||x>316||y<44||y>220){x=Math.max(44,Math.min(x,316));y=Math.max(44,Math.min(y,220));if(maneuver()){drive=null;auto=false}else halt('Limite de piste · Appuie sur Départ.')}
+ if(!trail.length||Math.hypot(x-trail.at(-1)[0],y-trail.at(-1)[1])>5){trail.push([x,y]);if(trail.length>900)trail.shift()}
+ if(room&&avoid()){x=Math.max(52,Math.min(x,848));y=Math.max(52,Math.min(y,608))}else if(room){x=Math.max(52,Math.min(x,308));y=Math.max(52,Math.min(y,212))}else if(x<44||x>316||y<44||y>220){x=Math.max(44,Math.min(x,316));y=Math.max(44,Math.min(y,220));if(maneuver()){drive=null;auto=false}else halt('Limite de piste · Appuie sur Départ.')}
  check()
  }
  function label(id,s){let el=$(id);if(el.textContent!==s)el.textContent=s}
@@ -177,13 +228,13 @@ function frame(t){
  const stopForward=maneuver()&&blocked();
  keys[0].disabled=stopForward;
  keys[0].style.opacity=stopForward?'0.35':'1';
- label('#B','B   '+(armed?b:0)+' %');label('#C','C   '+(armed?c:0)+' %');
+ label('#B','B   '+(armed?Math.round(b):0)+' %');label('#C','C   '+(armed?Math.round(c):0)+' %');
  for(let [id,d] of [['#l',-13],['#r',13]]){label(id,sense(d));$(id).style.color=sense(d)==='SOL'?'#5ee7bd':'#ff867b'}
  limit.disabled=scan;
  label('#discover',scan?'Arrêter':'Discover');
  label('#speed',cruise+' %');label('#fault',fault?'Rétablir':'Panne gauche');
- label('#arm',armed?'Désarmer':'Armer');label('#msg',scan?'Discover · Mur '+(turns+1)+'/4 · '+(target===null?'Approche':'Pivot à droite'):armed&&stopForward?'Avant bloqué · Recule ou pivote avec ← →.':armed?(auto?(obstacle?'Approche de la borne…':'Test M05 · Approche du bord…'):'Maintiens une flèche pour rouler ou pivoter.'):why);
- keys.forEach((k,i)=>k.classList.toggle('on',drive===i));draw();requestAnimationFrame(frame)
+ label('#arm',armed?'Désarmer':'Armer');label('#msg',scan?'Discover · Mur '+(turns+1)+'/4 · '+(avoid()?(index%5===4?'Retour au mur':'Détour'):(target===null?'Approche':'Pivot à droite')):armed&&stopForward?'Avant bloqué · Recule ou pivote avec ← →.':armed?(auto?(obstacle?'Approche de la borne…':'Test M05 · Approche du bord…'):'Maintiens une flèche pour rouler ou pivoter.'):why);
+ keys.forEach((k,i)=>k.classList.toggle('on',drive===i));draw();ctx.restore();requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)
 </script></html>
